@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>World Cup 2026 README Widget — embeddable live panels</title>
+<title>World Cup 2026 README Widget: embeddable live panels</title>
 <meta name="description" content="Embeddable, self-updating FIFA World Cup 2026 panels for your GitHub README, blog, or wiki. Live match, group standings, countdown, and a Round-of-32 qualification tracker. No API key." />
 <meta property="og:title" content="World Cup 2026 README Widget" />
 <meta property="og:description" content="Self-updating World Cup 2026 panels you can embed anywhere with one line. Live match, standings, countdown, Round-of-32 tracker." />
@@ -32,6 +32,10 @@
     border: 1px solid var(--border); color: var(--text); background: var(--header);
   }
   .btn.primary { background: var(--accent2); border-color: var(--accent2); color: #04260f; }
+  .demo-note { display: none; max-width: 760px; margin: 20px auto 0; text-align: left; background: rgba(210,153,34,.12); border: 1px solid #d29922; border-radius: 10px; padding: 12px 16px; font-size: 0.92rem; color: var(--text); }
+  .demo-note strong { color: #d29922; }
+  .demo-note a { font-weight: 600; }
+  .snippet-note { display: none; margin: 8px 0 0; color: var(--dim); font-size: 0.82rem; }
   .showcase { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 12px 0 8px; }
   .showcase img { max-width: 100%; height: auto; min-width: 0; filter: drop-shadow(0 4px 14px rgba(0,0,0,.4)); }
   h2.section { font-size: 1.3rem; margin: 44px 0 14px; }
@@ -74,10 +78,14 @@
   <header class="hero">
     <div class="wrap">
       <h1>⚽ World Cup 2026 README Widget</h1>
-      <p>Self-updating FIFA World Cup 2026 panels you can embed anywhere with one line — README, blog, wiki, or dashboard. No API key, no JavaScript. Just an image.</p>
+      <p>Self-updating FIFA World Cup 2026 panels you can embed anywhere with one line: README, blog, wiki, or dashboard. No API key, no JavaScript. Just an image.</p>
       <div class="cta">
         <a class="btn primary" id="builder-link" href="#builder">Build your embed ↓</a>
+        <a class="btn" id="deploy-link" href="https://vercel.com/new/clone?repository-url=https://github.com/moose25/world-cup-2026-readme-widget" target="_blank" rel="noopener">▲ Deploy your own</a>
         <a class="btn" id="gh-link" href="https://github.com/moose25/world-cup-2026-readme-widget" target="_blank" rel="noopener">★ Star on GitHub</a>
+      </div>
+      <div class="demo-note" id="demo-note">
+        <strong>Heads up — this is the shared demo.</strong> It's heavily cached and rate-limited, so panels can lag and may pause if usage spikes. For always-fresh panels that won't go down, <a href="https://vercel.com/new/clone?repository-url=https://github.com/moose25/world-cup-2026-readme-widget" target="_blank" rel="noopener">deploy your own free copy</a> (one click) and embed its URL instead. <a href="https://github.com/moose25/world-cup-2026-readme-widget#deploy" target="_blank" rel="noopener">Guide →</a>
       </div>
     </div>
   </header>
@@ -128,6 +136,13 @@
             <option value="light">Light</option>
           </select>
         </div>
+        <div>
+          <label for="bg">Background</label>
+          <select id="bg">
+            <option value="">Solid (theme)</option>
+            <option value="transparent">Transparent</option>
+          </select>
+        </div>
       </div>
       <div class="preview"><img id="preview-img" alt="Live preview" /></div>
       <div class="snippet">
@@ -140,6 +155,7 @@
           <code id="code"></code>
           <a class="btn" id="copy">Copy</a>
         </div>
+        <p class="snippet-note" id="snippet-note">This points at the shared demo host. For a permanent embed, <a href="https://vercel.com/new/clone?repository-url=https://github.com/moose25/world-cup-2026-readme-widget" target="_blank" rel="noopener">deploy your own</a> and swap the host for your own deployment URL.</p>
       </div>
     </div>
 
@@ -165,6 +181,15 @@
 <script>
   const ORIGIN = location.origin.startsWith("http") ? location.origin : "https://wc26-widget.vercel.app";
   const $ = (id) => document.getElementById(id);
+
+  // Only the shared demo nudges visitors to self-host; a self-hosted builder
+  // (served from any other host) is already "their own", so stay quiet there.
+  if (location.hostname === "wc26-widget.vercel.app") {
+    ["demo-note", "snippet-note"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "block";
+    });
+  }
   const GROUPS = "ABCDEFGHIJKL".split("");
   const COMMON_TZ = [
     "America/New_York","America/Chicago","America/Denver","America/Los_Angeles",
@@ -173,7 +198,7 @@
     "Asia/Riyadh","Australia/Sydney","UTC"
   ];
 
-  // Static fallback, used only if the live /teams fetch fails (no Nigeria —
+  // Static fallback, used only if the live /teams fetch fails (no Nigeria,
   // they didn't qualify; the live list is authoritative).
   const TEAM_FALLBACK = ["ALG","ARG","AUS","AUT","BEL","BIH","BRA","CAN","CPV","COL","CRO","CUW","CZE","COD","ECU","EGY","ENG","FRA","GER","GHA","HAI","IRN","IRQ","CIV","JPN","JOR","KOR","MEX","MAR","NED","NZL","NOR","PAN","PAR","POR","QAT","KSA","SCO","SEN","RSA","ESP","SWE","SUI","TUN","TUR","URU","USA","UZB"];
 
@@ -216,8 +241,10 @@
   function buildUrl() {
     const panel = $("panel").value;
     const theme = $("theme").value;
+    const bg = $("bg").value;
     const params = new URLSearchParams();
     if (theme !== "dark") params.set("theme", theme);
+    if (bg) params.set("bg", bg);
     if (panel === "group") params.set("id", $("group").value);
     if (panel === "team") {
       const id = $("teamid").value.trim();
@@ -249,7 +276,7 @@
     $("tz-row").style.display = USES_TZ.includes(panel) ? "" : "none";
   }
 
-  ["panel","group","teamid","tz","theme"].forEach((id) => {
+  ["panel","group","teamid","tz","theme","bg"].forEach((id) => {
     $(id).addEventListener("input", refresh);
     $(id).addEventListener("change", refresh);
   });

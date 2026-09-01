@@ -50,6 +50,7 @@ function context(m: Match): string {
 export interface MatchOpts {
   tz: string;
   theme: string | undefined;
+  bg?: string;
   now?: Date;
 }
 
@@ -57,7 +58,7 @@ const W = 460;
 const H = 160;
 
 export function renderMatch(matches: Match[], opts: MatchOpts): string {
-  const theme = getTheme(opts.theme);
+  const theme = getTheme(opts.theme, opts.bg);
   const now = opts.now ?? new Date();
   const picked = pickMatch(matches, now);
 
@@ -87,8 +88,12 @@ export function renderMatch(matches: Match[], opts: MatchOpts): string {
   body.push(...teamCluster(m.team1, 92, theme));
   body.push(...teamCluster(m.team2, W - 92, theme));
 
-  // Center: score for live/ft, "vs" otherwise.
-  if (state === "upcoming") {
+  // Center: the score when we actually have one, "vs" otherwise. A match can
+  // be in the time-based "live" window before any score data exists (the feed
+  // carries no in-progress scores — see the roadmap), so guard on the numbers
+  // being present rather than on state alone, or we'd print "null – null".
+  const hasScore = m.score1 !== null && m.score2 !== null;
+  if (!hasScore) {
     body.push(
       text("vs", {
         x: W / 2,
